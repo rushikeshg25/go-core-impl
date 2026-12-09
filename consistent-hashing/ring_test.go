@@ -10,3 +10,12 @@ func TestHashSlotsAreNonnegative(t *testing.T) {
 		}
 	}
 }
+func TestCollidingNodeCannotRemoveMember(t *testing.T) {
+	ring := NewConsistentHash(1)
+	if _, err := ring.AddNode(&StorageNode{Host: "member"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ring.RemoveNode(&StorageNode{Host: "stranger"}); err == nil {
+		t.Fatal("removed a different node with the same hash")
+	}
+}

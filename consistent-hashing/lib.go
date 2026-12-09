@@ -51,7 +51,7 @@ func (ch *ConsistentHash) RemoveNode(node *StorageNode) (int, error) {
 	key := ch.Hash_fn(node.Host, ch.totalSlots)
 	index := sort.SearchInts(ch.Keys, key)
 
-	if index >= len(ch.Keys) || ch.Keys[index] != key {
+	if index >= len(ch.Keys) || ch.Keys[index] != key || ch.Nodes[index].Host != node.Host {
 		return 0, errors.New("node does not exist")
 	}
 
