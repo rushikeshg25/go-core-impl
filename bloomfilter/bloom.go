@@ -2,11 +2,14 @@ package bloomfilter
 
 import (
 	"hash"
+	"sync"
 
 	"github.com/twmb/murmur3"
 )
 
+// BloomFilter supports concurrent Add, Test, and Clear calls. Do not copy it after use.
 type BloomFilter struct {
+	mu     sync.Mutex
 	bitset []bool
 	size   uint32
 	k      uint32
@@ -31,6 +34,8 @@ func New(size uint32, k uint32) *BloomFilter {
 }
 
 func (bf *BloomFilter) Add(val []byte) {
+	bf.mu.Lock()
+	defer bf.mu.Unlock()
 	for _, h := range bf.hashes {
 		h.Reset()
 		_, _ = h.Write(val)
@@ -40,6 +45,8 @@ func (bf *BloomFilter) Add(val []byte) {
 }
 
 func (bf *BloomFilter) Test(val []byte) bool {
+	bf.mu.Lock()
+	defer bf.mu.Unlock()
 	for _, h := range bf.hashes {
 		h.Reset()
 		_, _ = h.Write(val)
@@ -52,6 +59,8 @@ func (bf *BloomFilter) Test(val []byte) bool {
 }
 
 func (bf *BloomFilter) Clear() {
+	bf.mu.Lock()
+	defer bf.mu.Unlock()
 	for i := range bf.bitset {
 		bf.bitset[i] = false
 	}

@@ -136,3 +136,16 @@ For Kafka, running without arguments lists the available modes. For RAFT, follow
 Each project is maintained independently. There is no root Go module or repository-wide build command. Build and test within the selected module, using its documented entry point and required services. Bloom Filter is a library; Event Loop ships a runnable task/callback demo. The storage engine projects are libraries as well, each with its own test suite; Checksum and Corruption Detection also ships the `crcverify` command.
 
 When adding or changing a project, update this catalog in the same change. Keep descriptions aligned with implemented behavior, record relevant setup requirements, and keep submodule paths and upstream URLs consistent with [.gitmodules](.gitmodules).
+
+### Regression checks for data structures
+
+Each example is its own Go module. Run `go test -race ./...` and `go vet ./...`
+from `bloomfilter/` and `consistent-hashing/` for their regression suites.
+The Bloom filter serializes `Add`, `Test`, and `Clear`, including its reusable
+hash functions; do not copy a filter after use. `New` requires positive size and
+hash count and panics immediately for invalid dimensions. A positive membership
+result can still be a false positive; a completed `Clear` removes prior entries.
+The ring keeps hashes within its slot range and checks node identity before
+removal, so a colliding unknown host cannot delete a stored node. The ring is
+not synchronized for concurrent callers. Other examples can need separate
+services and are not covered by these two suites.
