@@ -146,6 +146,6 @@ hash functions; do not copy a filter after use. `New` requires positive size and
 hash count and panics immediately for invalid dimensions. A positive membership
 result can still be a false positive; a completed `Clear` removes prior entries.
 The ring keeps hashes within its slot range and checks node identity before
-removal, so a colliding unknown host cannot delete a stored node. The ring is
-not synchronized for concurrent callers. Other examples can need separate
+removal, so a colliding unknown host cannot delete a stored node. Ring construction requires positive slots; nil node operations return an error.
+The ring is not synchronized for concurrent callers. Other examples can need separate
 services and are not covered by these two suites.

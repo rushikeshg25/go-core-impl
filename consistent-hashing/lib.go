@@ -19,6 +19,9 @@ type StorageNode struct {
 }
 
 func NewConsistentHash(totalSlots int) *ConsistentHash {
+	if totalSlots <= 0 {
+		panic("consistent hash: total slots must be positive")
+	}
 	return &ConsistentHash{
 		Keys:       []int{},
 		Nodes:      []*StorageNode{},
@@ -27,6 +30,9 @@ func NewConsistentHash(totalSlots int) *ConsistentHash {
 }
 
 func (c *ConsistentHash) AddNode(node *StorageNode) (int, error) {
+	if node == nil {
+		return 0, errors.New("node must not be nil")
+	}
 	if len(c.Nodes) == c.totalSlots {
 		return 0, errors.New("No more slots available")
 	}
@@ -44,6 +50,9 @@ func (c *ConsistentHash) AddNode(node *StorageNode) (int, error) {
 }
 
 func (ch *ConsistentHash) RemoveNode(node *StorageNode) (int, error) {
+	if node == nil {
+		return 0, errors.New("node must not be nil")
+	}
 	if len(ch.Keys) == 0 {
 		return 0, errors.New("hash space is empty")
 	}
