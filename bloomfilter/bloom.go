@@ -14,6 +14,9 @@ type BloomFilter struct {
 }
 
 func New(size uint32, k uint32) *BloomFilter {
+	if size == 0 || k == 0 {
+		panic("bloomfilter: size and hash count must be positive")
+	}
 	bf := &BloomFilter{
 		bitset: make([]bool, size),
 		size:   size,
