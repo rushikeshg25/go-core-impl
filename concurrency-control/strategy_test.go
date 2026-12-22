@@ -1,6 +1,7 @@
 package main
 
 import (
+	"crypto/rand"
 	"database/sql"
 	"encoding/hex"
 	"errors"
@@ -10,34 +11,48 @@ import (
 	"sync"
 	"testing"
 
-	_ "github.com/go-sql-driver/mysql"
+	"github.com/go-sql-driver/mysql"
 )
 
 var testDB *sql.DB
 
 func TestMain(m *testing.M) {
-	dsn := "root:@tcp(localhost:3306)/"
+	dsn := os.Getenv("OCC_TEST_DSN")
+	if dsn == "" {
+		dsn = "root:@tcp(localhost:3306)/"
+	}
+	cfg, err := mysql.ParseDSN(dsn)
+	if err != nil || cfg.DBName != "" {
+		log.Fatal("OCC_TEST_DSN must be a MySQL server DSN without a database name")
+	}
+	admin, err := sql.Open("mysql", dsn)
+	if err != nil {
+		log.Fatal(err)
+	}
+	// Each run owns its schema. Never drop a pre-existing database.
+	name := "occ_test_" + rand.Text()[:12]
+	if _, err = admin.Exec("CREATE DATABASE " + name); err != nil {
+		log.Fatal(err)
+	}
+	code := runTests(m, cfg, name)
+	if _, err = admin.Exec("DROP DATABASE " + name); err != nil {
+		log.Print(err)
+		code = 1
+	}
+	admin.Close()
+	os.Exit(code)
+}
+
+func runTests(m *testing.M, cfg *mysql.Config, name string) int {
+	cfg.DBName = name
+	cfg.ParseTime = true
 	var err error
-	testDB, err = sql.Open("mysql", dsn)
+	testDB, err = sql.Open("mysql", cfg.FormatDSN())
 	if err != nil {
-		log.Fatalf("Failed to connect to MySQL: %v", err)
+		log.Print(err)
+		return 1
 	}
-
-	_, err = testDB.Exec("DROP DATABASE IF EXISTS occ_test")
-	if err != nil {
-		log.Fatalf("Failed to drop test database: %v", err)
-	}
-	_, err = testDB.Exec("CREATE DATABASE occ_test")
-	if err != nil {
-		log.Fatalf("Failed to create test database: %v", err)
-	}
-	testDB.Close()
-
-	testDB, err = sql.Open("mysql", "root:@tcp(localhost:3306)/occ_test?parseTime=true")
-	if err != nil {
-		log.Fatalf("Failed to connect to occ_test: %v", err)
-	}
-
+	defer testDB.Close()
 	_, err = testDB.Exec(`
 	CREATE TABLE IF NOT EXISTS test (
 		id         INT AUTO_INCREMENT PRIMARY KEY,
@@ -49,14 +64,11 @@ func TestMain(m *testing.M) {
 		created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 	);`)
 	if err != nil {
-		log.Fatalf("Failed to create test table: %v", err)
+		log.Printf("Failed to create test table: %v", err)
+		return 1
 	}
 
-	code := m.Run()
-
-	testDB.Exec("DROP DATABASE IF EXISTS occ_test")
-	testDB.Close()
-	os.Exit(code)
+	return m.Run()
 }
 
 func truncateTable(t *testing.T) {

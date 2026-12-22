@@ -10,6 +10,8 @@ clean:
 run: build
 	./bin/server
 
+# Set OCC_TEST_DSN to a disposable MySQL server DSN without a database name.
+# The account must be able to create and drop a temporary database.
 test:
 	go test -v ./...
 
